@@ -75,6 +75,22 @@
 (when (file-exists-p custom-file)
   (load custom-file 'noerror 'nomessage))
 
+;; Backups (~) go to one directory
+(setq backup-directory-alist `(("." . ,(expand-file-name "backups/" user-emacs-directory))))
+(setq backup-by-copying t        ; don't break hard links
+      version-control t          ; numbered backups
+      kept-new-versions 5
+      delete-old-versions t)
+
+;; Auto-saves (#..#) go to one directory
+(let ((dir (expand-file-name "auto-save/" user-emacs-directory)))
+  (make-directory dir t)
+  (setq auto-save-file-name-transforms `((".*" ,dir t))))
+
+;; Lock files (.#) turned off 
+(setq create-lockfiles nil)
+
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; 3. UI & Completion Enhancements (from Bedrock extras/base.el)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -161,6 +177,23 @@
 (add-hook 'c-ts-mode-hook   #'my/c-capf-setup)
 (add-hook 'c++-ts-mode-hook #'my/c-capf-setup)
 
+
+;; Go (built-in tree-sitter mode + eglot/gopls)
+(use-package go-ts-mode
+  :mode ("\\.go\\'" . go-ts-mode)
+  :init
+  (add-to-list 'exec-path (expand-file-name "~/go/bin"))
+  :hook (go-ts-mode . eglot-ensure)
+  :config
+  (add-hook 'go-ts-mode-hook
+            (lambda ()
+         (add-hook 'before-save-hook
+                        (lambda ()
+                          (when (eglot-managed-p)
+                (ignore-errors (call-interactively #'eglot-code-action-organize-imports))
+                (eglot-format-buffer)))
+                        nil t))))
+
 ;; Etags: auto-generate/refresh a TAGS file for the current project.
 ;; Uses GNU etags by default; for Universal Ctags use:
 ;;   (setq etags-regen-program "ctags -e")
@@ -193,3 +226,10 @@
          ("C->"         . mc/mark-next-like-this)
          ("C-<"         . mc/mark-previous-like-this)
          ("C-c C-<"     . mc/mark-all-like-this)))
+
+;; Trusted Content
+(setopt trusted-content
+        (list (expand-file-name "~/Technion/")
+              (expand-file-name "~/Projects/")))
+
+
