@@ -232,4 +232,18 @@
         (list (expand-file-name "~/Technion/")
               (expand-file-name "~/Projects/")))
 
+;; C/C++: start clangd via eglot only in projects with compile_commands.json
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '((c-mode c++-mode c-ts-mode c++-ts-mode)
+                 . ("clangd"
+                    "--background-index"
+                    "--header-insertion=never"
+                    "-j=4"))))
 
+(defun my/c-eglot-if-compile-db ()
+  (when (locate-dominating-file default-directory "compile_commands.json")
+    (eglot-ensure)))
+
+(add-hook 'c-ts-mode-hook #'my/c-eglot-if-compile-db)
+(add-hook 'c++-ts-mode-hook #'my/c-eglot-if-compile-db)
