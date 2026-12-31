@@ -241,9 +241,27 @@
                     "--header-insertion=never"
                     "-j=4"))))
 
+
 (defun my/c-eglot-if-compile-db ()
   (when (locate-dominating-file default-directory "compile_commands.json")
     (eglot-ensure)))
 
 (add-hook 'c-ts-mode-hook #'my/c-eglot-if-compile-db)
 (add-hook 'c++-ts-mode-hook #'my/c-eglot-if-compile-db)
+
+;; Copy from Emacs kill-ring to Windows clipboard in WSL
+(defun wsl-copy-region-to-clipboard (start end)
+  "Copy selected region to Windows clipboard via clip.exe."
+  (interactive "r")
+  (call-process-region start end "clip.exe" nil 0 nil))
+
+;; Automatically use clip.exe for interprogram-cut in WSL
+(when (and (eq system-type 'gnu/linux)
+           (executable-find "clip.exe"))
+  (setq interprogram-cut-function
+        (lambda (text &optional _push)
+          (let ((process-connection-type nil))
+            (let ((proc (start-process "clip.exe" nil "clip.exe")))
+              (process-send-string proc text)
+              (process-send-eof proc))))))
+
